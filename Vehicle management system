@@ -1,6 +1,8 @@
 # Vehicle Rental Management System
 # PS No. 66
 
+from fpdf import FPDF
+
 FILE_NAME = "vehicles.txt"
 
 
@@ -102,6 +104,37 @@ class Rental:
 
         return total_bill
 
+    # Generate PDF Bill
+    def generate_pdf(self, vehicle, customer, days, total, discount, final_bill):
+
+        pdf = FPDF()
+        pdf.add_page()
+
+        pdf.set_font("Arial", "B", 18)
+        pdf.cell(190, 15, "VEHICLE RENTAL BILL", align="C", ln=True)
+
+        pdf.ln(10)
+
+        pdf.set_font("Arial", size=12)
+
+        pdf.cell(190, 10, f"Customer Name: {customer}", ln=True)
+        pdf.cell(190, 10, f"Vehicle ID: {vehicle.vehicle_id}", ln=True)
+        pdf.cell(190, 10, f"Vehicle Model: {vehicle.model}", ln=True)
+        pdf.cell(190, 10, f"Rental Days: {days}", ln=True)
+        pdf.cell(190, 10, f"Daily Rent: Rs. {vehicle.rental_rate}", ln=True)
+
+        pdf.ln(5)
+
+        pdf.cell(190, 10, f"Total Amount: Rs. {total:.2f}", ln=True)
+        pdf.cell(190, 10, f"Discount: Rs. {discount:.2f}", ln=True)
+
+        pdf.set_font("Arial", "B", 14)
+        pdf.cell(190, 15, f"Final Bill: Rs. {final_bill:.2f}", ln=True)
+
+        pdf.output(f"Bill_{vehicle.vehicle_id}.pdf")
+
+        print("PDF Bill Generated Successfully!")
+
     # Rent vehicle
     def rent_vehicle(self, vehicle_id, customer_name, rental_days):
         vehicle = self.find_vehicle(vehicle_id)
@@ -112,10 +145,17 @@ class Rental:
         elif not vehicle.available:
             print(f"Vehicle {vehicle_id} is not available.")
 
+        elif rental_days <= 0:
+            print("Rental days must be greater than zero.")
+
         else:
+            total = vehicle.rental_rate * rental_days
+
             total_bill = self.calculate_bill(
                 vehicle.rental_rate, rental_days
             )
+
+            discount = total - total_bill
 
             vehicle.available = False
 
@@ -134,6 +174,12 @@ class Rental:
                 message += " 10% discount applied."
 
             print(f"{message} Bill: Rs. {total_bill:g}")
+
+            # Generate PDF
+            self.generate_pdf(
+                vehicle, customer_name, rental_days,
+                total, discount, total_bill
+            )
 
     # Return vehicle
     def return_vehicle(self, vehicle_id):
